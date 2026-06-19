@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,8 +11,11 @@ import {
   MapPin,
   Pencil,
   ArrowLeft,
+  Cloud,
+  CheckCircle,
 } from "lucide-react";
 import { formatSiren, formatSiret } from "@/lib/formatters";
+import { syncClientToAbby } from "@/services/abbyService";
 import type { Client } from "@/types";
 
 interface ClientDetailProps {
@@ -21,6 +25,22 @@ interface ClientDetailProps {
 }
 
 export function ClientDetail({ client, onEdit, onBack }: ClientDetailProps) {
+  const [abbySyncing, setAbbySyncing] = useState(false);
+  const [abbySynced, setAbbySynced] = useState(false);
+
+  async function handleSyncAbby() {
+    setAbbySyncing(true);
+    try {
+      await syncClientToAbby(client);
+      setAbbySynced(true);
+      setTimeout(() => setAbbySynced(false), 3000);
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Erreur sync Abby");
+    } finally {
+      setAbbySyncing(false);
+    }
+  }
+
   const isPro = client.type_client === "professionnel";
   const displayName = isPro
     ? client.raison_sociale
@@ -54,6 +74,19 @@ export function ClientDetail({ client, onEdit, onBack }: ClientDetailProps) {
             </Badge>
           </div>
         </div>
+        <Button
+          variant="outline"
+          className="border-zinc-700"
+          onClick={handleSyncAbby}
+          disabled={abbySyncing}
+        >
+          {abbySynced ? (
+            <CheckCircle className="mr-2 h-4 w-4 text-emerald-400" />
+          ) : (
+            <Cloud className="mr-2 h-4 w-4" />
+          )}
+          {abbySyncing ? "Envoi..." : abbySynced ? "Envoyé !" : "Envoyer vers Abby"}
+        </Button>
         <Button variant="secondary" onClick={onEdit}>
           <Pencil className="mr-2 h-4 w-4" />
           Modifier

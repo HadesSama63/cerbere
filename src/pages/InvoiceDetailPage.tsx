@@ -25,6 +25,8 @@ import {
   Trash2,
   Download,
   FileCheck,
+  Cloud,
+  CheckCircle,
 } from "lucide-react";
 import { getInvoice } from "@/services/invoiceService";
 import { getPayments, deletePayment } from "@/services/paymentService";
@@ -32,6 +34,7 @@ import { useInvoiceStore } from "@/stores/useInvoiceStore";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { PAYMENT_METHODS } from "@/lib/constants";
 import { generateInvoicePdf, generateFacturXPdf } from "@/facturx/buildFacturX";
+import { syncInvoiceToAbby } from "@/services/abbyService";
 import type { InvoiceWithItems, Payment } from "@/types";
 
 export function InvoiceDetailPage() {
@@ -43,6 +46,8 @@ export function InvoiceDetailPage() {
   const [loading, setLoading] = useState(true);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [abbySyncing, setAbbySyncing] = useState(false);
+  const [abbySynced, setAbbySynced] = useState(false);
 
   function load() {
     if (!id) return;
@@ -167,6 +172,31 @@ export function InvoiceDetailPage() {
             >
               <FileCheck className="mr-2 h-4 w-4" />
               Factur-X
+            </Button>
+            <Button
+              variant="outline"
+              className="border-zinc-700"
+              disabled={abbySyncing}
+              onClick={async () => {
+                if (!invoice) return;
+                setAbbySyncing(true);
+                try {
+                  await syncInvoiceToAbby(invoice);
+                  setAbbySynced(true);
+                  setTimeout(() => setAbbySynced(false), 3000);
+                } catch (e) {
+                  alert(e instanceof Error ? e.message : "Erreur sync Abby");
+                } finally {
+                  setAbbySyncing(false);
+                }
+              }}
+            >
+              {abbySynced ? (
+                <CheckCircle className="mr-2 h-4 w-4 text-emerald-400" />
+              ) : (
+                <Cloud className="mr-2 h-4 w-4" />
+              )}
+              {abbySyncing ? "Envoi..." : abbySynced ? "Envoyé !" : "Abby"}
             </Button>
             {invoice.statut !== "annulee" && invoice.statut !== "brouillon" && (
               <Button

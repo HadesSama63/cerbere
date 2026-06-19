@@ -12,10 +12,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Building2, CreditCard, FileText, Save } from "lucide-react";
+import { Building2, CreditCard, FileText, Save, Cloud, CheckCircle, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FORMES_JURIDIQUES } from "@/lib/constants";
 import { getCompany, saveCompany } from "@/services/companyService";
+import { getSetting, setSetting } from "@/services/settingsService";
+import { testAbbyConnection } from "@/services/abbyService";
 import type { Company, CompanyFormData, FormeJuridique } from "@/types";
 
 export function SettingsPage() {
@@ -24,6 +26,10 @@ export function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [abbyApiKey, setAbbyApiKey] = useState("");
+  const [abbyShowKey, setAbbyShowKey] = useState(false);
+  const [abbyStatus, setAbbyStatus] = useState<"idle" | "testing" | "ok" | "error">("idle");
+  const [abbyError, setAbbyError] = useState("");
 
   useEffect(() => {
     getCompany().then((c) => {
@@ -33,6 +39,9 @@ export function SettingsPage() {
         setForm(rest);
       }
       setLoading(false);
+    });
+    getSetting("abby_api_key").then((key) => {
+      if (key) setAbbyApiKey(key);
     });
   }, []);
 
@@ -47,9 +56,23 @@ export function SettingsPage() {
     setSaving(true);
     try {
       await saveCompany(form);
+      await setSetting("abby_api_key", abbyApiKey);
       setSaved(true);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleTestAbby() {
+    if (!abbyApiKey.trim()) return;
+    setAbbyStatus("testing");
+    setAbbyError("");
+    try {
+      await testAbbyConnection(abbyApiKey);
+      setAbbyStatus("ok");
+    } catch (e) {
+      setAbbyStatus("error");
+      setAbbyError(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -293,6 +316,70 @@ export function SettingsPage() {
                   className="mt-1 border-zinc-700 bg-zinc-800/50"
                 />
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-zinc-800 bg-zinc-900">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-sm font-medium text-zinc-400">
+                <Cloud className="h-4 w-4" />
+                Intégration Abby
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-xs text-zinc-500">
+                Connectez votre compte Abby pour synchroniser automatiquement vos clients, devis et factures.
+              </p>
+              <div>
+                <Label className="text-xs">Clé API</Label>
+                <div className="mt-1 flex gap-2">
+                  <div className="relative flex-1">
+                    <Input
+                      type={abbyShowKey ? "text" : "password"}
+                      value={abbyApiKey}
+                      onChange={(e) => {
+                        setAbbyApiKey(e.target.value);
+                        setAbbyStatus("idle");
+                        setSaved(false);
+                      }}
+                      placeholder="Votre clé API Abby"
+                      className="border-zinc-700 bg-zinc-800/50 pr-10 font-mono text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setAbbyShowKey(!abbyShowKey)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+                    >
+                      {abbyShowKey ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-zinc-700 text-xs"
+                    onClick={handleTestAbby}
+                    disabled={!abbyApiKey.trim() || abbyStatus === "testing"}
+                  >
+                    {abbyStatus === "testing" ? "Test..." : "Tester"}
+                  </Button>
+                </div>
+              </div>
+              {abbyStatus === "ok" && (
+                <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400">
+                  <CheckCircle className="h-4 w-4" />
+                  Connexion réussie
+                </div>
+              )}
+              {abbyStatus === "error" && (
+                <div className="flex items-center gap-2 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-400">
+                  <AlertCircle className="h-4 w-4" />
+                  {abbyError || "Connexion échouée"}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

@@ -23,8 +23,11 @@ import {
   Pencil,
   Trash2,
   Receipt,
+  Cloud,
+  CheckCircle,
 } from "lucide-react";
 import { getQuote } from "@/services/quoteService";
+import { syncQuoteToAbby } from "@/services/abbyService";
 import { useQuoteStore } from "@/stores/useQuoteStore";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import type { QuoteWithItems, QuoteStatus } from "@/types";
@@ -36,6 +39,8 @@ export function QuoteDetailPage() {
   const [quote, setQuote] = useState<QuoteWithItems | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [abbySyncing, setAbbySyncing] = useState(false);
+  const [abbySynced, setAbbySynced] = useState(false);
 
   function load() {
     if (!id) return;
@@ -130,6 +135,31 @@ export function QuoteDetailPage() {
                 Convertir en facture
               </Button>
             )}
+            <Button
+              variant="outline"
+              className="border-zinc-700"
+              disabled={abbySyncing}
+              onClick={async () => {
+                if (!quote) return;
+                setAbbySyncing(true);
+                try {
+                  await syncQuoteToAbby(quote);
+                  setAbbySynced(true);
+                  setTimeout(() => setAbbySynced(false), 3000);
+                } catch (e) {
+                  alert(e instanceof Error ? e.message : "Erreur sync Abby");
+                } finally {
+                  setAbbySyncing(false);
+                }
+              }}
+            >
+              {abbySynced ? (
+                <CheckCircle className="mr-2 h-4 w-4 text-emerald-400" />
+              ) : (
+                <Cloud className="mr-2 h-4 w-4" />
+              )}
+              {abbySyncing ? "Envoi..." : abbySynced ? "Envoyé !" : "Abby"}
+            </Button>
             <Button
               variant="outline"
               className="border-zinc-700"
