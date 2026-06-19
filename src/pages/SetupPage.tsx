@@ -57,6 +57,7 @@ export function SetupPage() {
   const [form, setForm] = useState<CompanyFormData>(DEFAULT_FORM);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [globalError, setGlobalError] = useState("");
 
   function update(field: keyof CompanyFormData, value: unknown) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -102,6 +103,7 @@ export function SetupPage() {
 
   async function handleSubmit() {
     setSaving(true);
+    setGlobalError("");
     try {
       await saveCompany({
         ...form,
@@ -111,6 +113,8 @@ export function SetupPage() {
       await setSetting("setup_completed", "true");
       navigate("/dashboard", { replace: true });
     } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setGlobalError(msg);
       console.error("Erreur lors de la sauvegarde:", e);
     } finally {
       setSaving(false);
@@ -506,6 +510,13 @@ export function SetupPage() {
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Error display */}
+          {globalError && (
+            <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
+              {globalError}
             </div>
           )}
 

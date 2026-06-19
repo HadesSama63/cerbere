@@ -6,10 +6,11 @@
   "permissions": [
     "core:default",
     "sql:default",
+    "sql:allow-execute",
+    "sql:allow-select",
     "dialog:default",
     "fs:default",
     "shell:default",
-    "updater:default",
     "process:default"
   ]
 }

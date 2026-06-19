@@ -35,20 +35,11 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ],
-    "createUpdaterArtifacts": "v1Compatible"
+    ]
   },
   "plugins": {
     "sql": {
-      "preload": {
-        "db": "sqlite:cerbere.db"
-      }
-    },
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE0OUYwQjBEQ0FCRTdENTgKUldSWWZiN0tEUXVmcE1talVYMFhUVnplaDhLUGhOM3VrYWI4R3VHN0wxdVEzSDBlQmpDaXJLODgK",
-      "endpoints": [
-        "https://github.com/HadesSama63/cerbere/releases/latest/download/latest.json"
-      ]
+      "preload": ["sqlite:cerbere.db"]
     }
   }
 }
